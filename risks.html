@@ -321,7 +321,7 @@ function totals(){
 }
 /* ═══════════ Реестр ═══════════ */
 let F='all',Q='',OPEN=new Set();
-const FL=[['all','Все активные'],['top','Топ-5'],['red','Высокий уровень'],['late','Просроченные меры'],['watch','Наблюдение'],['closed','Закрытые']];
+const FL=[['all','Все активные'],['top','Топ-5'],['watch','Наблюдение'],['closed','Закрытые']];
 function pass(r){
   if(F.startsWith('rbs:'))return active(r)&&r.rbs===F.slice(4);
   if(F==='closed')return r.st==='closed'||r.st==='real';
