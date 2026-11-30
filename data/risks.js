@@ -159,16 +159,80 @@ const R=[
  own:'Артём Березин',prox:'Д46–Д58',links:['ИСР 3.4','ИСР 3.6','устав: цели']}
 ];
 
-const sc=r=>r.p*r.i, rsc=r=>r.rp*r.ri;
+
+/* Дополнительные параметры в формате реестра «Умной лапы»: RBS, краткое описание мер и их стоимость,
+   тактика плана А, принятый остаток, история оценок на пересмотрах SNAP: [p,i] | null (ещё не выявлен) | 'c' закрыт */
+const EXT={
+ 'R-01':{rbs:'2.1',mitSum:'Еженедельный прогноз даты закладки; замечания с входом в инкубаторную — первыми; проверка штатных контроллеров',mitCost:40000,Atac:'Принять (активно)',h:[[2,8],[3,8],[2,8]]},
+ 'R-02':{rbs:'4.3',mitSum:'Допуск и инструктаж; работы только после отсадки животного и с сопровождающим',mitCost:20000,Atac:'Избегать',h:[[1,16],[1,16],[1,16]]},
+ 'R-03':{rbs:'4.1',mitSum:'Дублёр по инкубаторной учится вместе с Гончаровым; протокол испытаний письменно',mitCost:30000,Atac:'Снизить',h:[[2,8],[2,8],[2,8]]},
+ 'R-04':{rbs:'3.1',mitSum:'Второй независимый датчик в каждом шкафу; алерт по двум каналам; сверка с контрольным термометром',mitCost:150000,Atac:'Снизить',h:[[2,16],[2,16],[2,16]]},
+ 'R-05':{rbs:'3.3',mitSum:'Доля ложных алертов — критерий приёмки в договоре; теневой режим две недели',mitCost:0,Atac:'Передать',h:[[3,4],[3,4],[4,4]]},
+ 'R-06':{rbs:'1.1',mitSum:'Внешняя веха в Ганте и контроль заявки на встречах с ветврачом',mitCost:0,Atac:'Снизить',h:[[3,8],[2,8],'c']},
+ 'R-07':{rbs:'3.2',mitSum:'Резервный канал 4G; локальная сирена без интернета; срок восстановления в договоре с провайдером',mitCost:120000,Atac:'Снизить',h:[null,null,[3,8]]},
+ 'R-08':{rbs:'4.1',mitSum:'Собрание с генеральным директором; обходы не сокращаем месяц; разбор ложных алертов на пересменке',mitCost:10000,Atac:'Снизить',h:[null,null,[3,8]]},
+ 'R-09':{rbs:'2.2',mitSum:'Не дольше 2 часов в вольере; у гнёзд — только до Д56; осмотр ветврачом после работ',mitCost:30000,Atac:'Снизить',h:[null,null,[3,8]]},
+ 'R-10':{rbs:'3.1',mitSum:'Настройка регулятора под каждый шкаф; опытный прогон на старых шкафах; ±0,1 °C на каждом шкафу',mitCost:66000,Atac:'Снизить',h:[null,null,[3,8]]}};
+R.forEach(r=>{const x=EXT[r.id];r.t='T';r.st=r.st||'act';r.rbs=x.rbs;r.mitSum=x.mitSum;r.mitCost=x.mitCost;r.h=x.h;r.A.tac=x.Atac;r.A.lc=r.A.lc||0;
+  r.rcost=r.rcost!=null?r.rcost:Math.round(r.cost*r.ri/r.i);r.rdays=r.rdays!=null?r.rdays:Math.round(r.days*r.ri/r.i);});
+
+/* RBS — иерархическая структура рисков (словарь категорий) */
+const RBS=[
+ {id:'1',n:'Внешние',d:'Источники вне фермы и вне подрядчика',ch:[
+  {id:'1.1',n:'Регуляторы и ветнадзор',d:'Ветстанция, Россельхознадзор, ВетИС, карантин, ветеринарные документы'},
+  {id:'1.2',n:'Поставщики и провайдеры',d:'Поставщики оборудования, производитель шкафов, провайдер связи'},
+  {id:'1.3',n:'Рынок и холдинг',d:'Кампании холдинга, рестораны, туристы, конкурент'}]},
+ {id:'2',n:'Биологические',d:'Живые животные: их цикл, поведение и здоровье',ch:[
+  {id:'2.1',n:'Цикл размножения и инкубация',d:'Сроки закладки, режимы инкубации, вылупление'},
+  {id:'2.2',n:'Поведение и здоровье животных',d:'Агрессия, стресс, болезни, реакция на людей и оборудование'}]},
+ {id:'3',n:'Технические',d:'Оборудование, инфраструктура, программы и данные',ch:[
+  {id:'3.1',n:'Оборудование и датчики',d:'Шкафы, контроллеры, датчики, камеры, точность и надёжность'},
+  {id:'3.2',n:'Связь и инфраструктура',d:'Оптика, 4G, электропитание, серверная'},
+  {id:'3.3',n:'Программы, данные и модели',d:'Интеграции, ВетИС.API, компьютерное зрение, качество данных'}]},
+ {id:'4',n:'Организационные',d:'Люди, подрядчик и само управление проектом',ch:[
+  {id:'4.1',n:'Люди фермы',d:'Доступность ключевых людей, принятие системы, слухи и сопротивление'},
+  {id:'4.2',n:'Подрядчик и команда',d:'Загрузка и сроки «Агросенсора», ключевые разработчики, качество работ'},
+  {id:'4.3',n:'Безопасность и охрана труда',d:'Работы рядом с животными и водой, допуск, травмы'},
+  {id:'4.4',n:'Управление проектом',d:'Оценки, бюджет и резервы, коммуникации, изменения'}]}];
+const SNAP=[{d:1,n:'Старт · Д1'},{d:24,n:'Протокол получен · Д24'},{d:45,n:'Статус · Д45'}];
+
+/* ═══ Утилиты — как в реестре «Умной лапы» ═══ */
+const QUANT=8;
+const TAC={'Снизить':'mit','Принять':'acc','Принять (активно)':'acc','Принять (пассивно)':'acc','Передать':'tra','Избегать':'avo','Эскалировать':'esc'};
+const WH={pm:['управление проектом',''],cr:['новая работа → запрос на изменение','cr']};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=1e6)return s+(a/1e6).toFixed(2).replace('.',',')+' млн ₽';if(a>=1000)return s+Math.round(a/1000).toLocaleString('ru-RU')+' тыс. ₽';return s+Math.round(a)+' ₽'};
+const dfmt=x=>(Math.round(x*10)/10).toString().replace('.',',');
+const sc=r=>r.p*r.i;
+const rsc=r=>(r.rp||r.p)*(r.ri||r.i);
 const zone=s=>s>=32?'e':s>=16?'r':s>=8?'o':s>=5?'l':'w';
 const ZN={w:'Наблюдение',l:'Низкая',o:'Средняя',r:'Высокая',e:'Критическая'};
-const active=r=>r.st!=='closed';
-const emv=r=>Math.round(PM[r.p]/100*r.cost);
-const remv=r=>Math.round(PM[r.rp]/100*r.cost*(r.ri/r.i));
-const resA=r=>Math.round(PM[r.rp]/100*(r.A?r.A.cost:0));
-const late=m=>typeof m[2]==='number'&&m[2]<NOW&&m[3]!=='done';
-R.forEach(r=>{r.st=r.st||'act';r.mit.forEach(m=>{if(late(m))m[3]='late';});});
+const ZC={w:'zw',l:'zl',o:'zo',r:'zr',e:'ze'};
+const tint=v=>v<=2?'tlo':v<=3?'tmid':'thi';
+const tintI=v=>v<=2?'tlo':v<=4?'tmid':'thi';
+const active=r=>r.st==='act';
+const isWatch=r=>r.st==='act'&&sc(r)<5;
+const isQuant=r=>r.st==='act'&&sc(r)>=QUANT;
+const late=a=>typeof a[2]==='number'&&a[2]<NOW&&a[3]!=='done';
+const astat=a=>late(a)?'late':a[3];
+const mitDone=r=>(r.mit||[]).length&&r.mit.every(a=>a[3]==='done');
+const overdue=r=>(r.mit||[]).filter(late);
+const pr=p=>PM[p]/100;
+const dayCell=x=>typeof x==='number'?`<span class="num">Д${x}</span>`:esc(x);
+const whereTag=w=>{if(!w)return'';if(w.startsWith('isr:'))return`<span class="where">в ИСР ${esc(w.slice(4))}</span>`;const x=WH[w];return`<span class="where ${x[1]}">${x[0]}</span>`};
+const tacTag=t=>t?`<span class="tac ${TAC[t]||'mit'}">${esc(t)}</span>`:'';
+const emv=r=>({c:pr(r.p)*r.cost,d:pr(r.p)*(r.days||0)});
+const remv=r=>({c:pr(r.rp)*r.rcost,d:pr(r.rp)*r.rdays});
+const reserve=r=>r.A?pr(r.rp)*r.A.cost:0;
+const accepted=r=>r.A?{c:pr(r.rp)*r.A.lc,d:pr(r.rp)*r.A.ld}:{c:0,d:0};
+const trendOf=r=>{const a=r.h[1],b=r.h[2];if(!Array.isArray(b))return null;if(!Array.isArray(a))return'new';const x=a[0]*a[1],y=b[0]*b[1];return y>x?'up':y<x?'down':'flat'};
+const RANK={};
+R.filter(r=>r.st==='act').sort((a,b)=>sc(b)-sc(a)||b.i-a.i||b.p-a.p||a.id.localeCompare(b.id)).forEach((r,k)=>RANK[r.id]=k+1);
 
-const HIST=[['1.0',45,'Реестр рисков на день статуса Д45: шесть стартовых рисков и четыре риска из мозгового штурма команды. R-06 закрыт на Д30.']];
-window.KM_RISKS={NOW,PM,PL,IV,RES,OBJ,ST,SRC,TACN,R,sc,rsc,zone,ZN,active,emv,remv,resA,HIST};
+const HIST=[['1.0',1,'Первичный реестр вместе с уставом: стартовые риски R-01…R-06.'],
+ ['1.1',24,'Протокол шкафов получен на 4 дня позже: вероятность ранней закладки до готовности модуля выросла (R-01).'],
+ ['1.2',30,'Площадка зарегистрирована в ВетИС — R-06 закрыт.'],
+ ['2.0',45,'Новый базовый план. Мозговой штурм команды: R-07…R-10. Компьютерное зрение переоценено (R-05).']];
+window.KM_RISKS={NOW,PM,PL,IV,QUANT,RES,OBJ,TAC,ST,WH,SNAP,RBS,R,HIST,SRC,$,esc,money,dfmt,sc,rsc,zone,ZN,ZC,tint,tintI,active,isWatch,isQuant,late,astat,mitDone,overdue,pr,dayCell,whereTag,tacTag,emv,remv,reserve,accepted,trendOf,RANK};
 })();
