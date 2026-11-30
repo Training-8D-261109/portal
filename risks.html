@@ -106,7 +106,7 @@ table.reg thead tr.g th.g0{border-bottom:0}
 table.reg thead tr.h th{border-bottom:1px solid var(--line-strong);white-space:normal;line-height:1.25}
 .sticky{position:sticky;left:0;background:var(--paper);z-index:1;min-width:210px;max-width:250px;box-shadow:1px 0 0 var(--line)}
 tr.row{cursor:pointer}
-tr.row:hover td,tr.row:hover .sticky{background:var(--paper-2)}
+tr.row:hover td:not(.sig):not(.pc):not(.ic),tr.row:hover .sticky{background:var(--paper-2)}
 tr.row.open td:not(.sig):not(.pc):not(.ic),tr.row.open .sticky{background:var(--paper-2)}
 .rt{font-weight:600;font-size:13px;line-height:1.3}
 .rid{font-family:var(--f-mono);font-size:11.5px;color:var(--ink-3);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:2px}
@@ -263,7 +263,15 @@ details.qs li{margin:6px 0}
 @media (max-width:620px){.head{align-items:flex-start}.logo{width:48px;height:48px}.sticky{min-width:160px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<style>.pill.p-team{background:#efe8fa;color:#7048b8}</style>
+<style>.pill.p-team{background:#efe8fa;color:#7048b8}
+.sig{font-size:12.5px;width:86px}
+.pc,.ic{font-size:12.5px!important}
+.grid3{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(96px,auto)) 24px;gap:4px}
+.edu{border:1px dashed var(--z-org);background:color-mix(in srgb,var(--z-org) 10%,transparent);padding:9px 12px;margin:0 0 12px;font-size:13.5px}
+.lvt{border-collapse:separate;border-spacing:2px;font-size:11px;margin:4px 0 8px}
+.lvt th{font-weight:500;color:var(--ink-3);text-align:left;padding:0 4px;white-space:nowrap}
+.lvt td{width:28px;height:20px;text-align:center;color:var(--z-on);font-weight:600;border-radius:3px}
+</style>
 </head><body>
 <km-shell page="risks" bleed></km-shell>
 <div class="wrapw">
@@ -282,8 +290,6 @@ details.qs li{margin:6px 0}
   </div>
 </header>
 
-<div class="summary" id="summary"></div>
-
 <div class="tabs" role="tablist" id="tabs">
   <button role="tab" data-v="reestr" id="t-reestr">Реестр</button>
   <button role="tab" data-v="rbs" id="t-rbs">RBS</button>
@@ -292,7 +298,7 @@ details.qs li{margin:6px 0}
 <main class="panel" id="panel" role="tabpanel"></main>
 
 <div class="foot">
-  <span>RR-KM-<span data-d="1" data-f="y"></span>-01 · v2.0 · шкала влияния 1–2–4–8–16, пороги — из устава (300 тыс. ₽, 900 тыс. ₽, 5 дней)</span>
+  <span>RR-KM-<span data-d="1" data-f="y"></span>-01 · v2.0 · вероятность и влияние: низкая, средняя, высокая; уровень — по сочетанию; пороги влияния — из устава (300 тыс. ₽, 900 тыс. ₽, 5 дней)</span>
   <span>Связанные документы: устав (терминирующие риски — п. 9, полномочия — п. 10), бизнес-кейс (выгоды B1–B6, аппетит к риску), Гант (новый базовый план, статус Д45), реестр стейкхолдеров, план коммуникаций</span>
 </div>
 </div>
@@ -304,7 +310,7 @@ details.qs li{margin:6px 0}
 <script>
 (()=>{
 /* ═══════════ Параметры (план управления рисками) ═══════════ */
-const {NOW,PM,PL,IV,QUANT,RES,OBJ,TAC,ST,WH,SNAP,RBS,R,HIST,$,esc,money,dfmt,sc,rsc,zone,ZN,ZC,tint,tintI,active,isWatch,isQuant,late,astat,mitDone,overdue,pr,dayCell,whereTag,tacTag,emv,remv,reserve,accepted,trendOf,TRS,RANK}=KM_RISKS;
+const {NOW,PM,PL,PN,IV,LV,lv,DYN,QUANT,RES,OBJ,TAC,ST,WH,SNAP,RBS,R,HIST,$,esc,money,dfmt,sc,rsc,zone,ZN,ZC,tint,tintI,active,isWatch,isQuant,late,astat,mitDone,overdue,pr,dayCell,whereTag,tacTag,emv,remv,reserve,accepted,trendOf,TRS,RANK}=KM_RISKS;
 /* ═══════════ Сводка ═══════════ */
 function totals(){
   const q=R.filter(r=>r.t==='T'&&isQuant(r));
@@ -313,46 +319,33 @@ function totals(){
     opp:R.filter(r=>r.t==='O'&&r.st==='act').reduce((s,r)=>s+remv(r).c,0),
     escEmv:R.filter(r=>r.t==='T'&&r.st==='esc').reduce((s,r)=>s+emv(r).c,0)};
 }
-function summary(){
-  const th=R.filter(r=>r.st==='act');
-  const red=th.filter(r=>sc(r)>=16).length, w=th.filter(isWatch).length;
-  const lateN=th.reduce((s,r)=>s+overdue(r).length,0);
-  const rdy=th.filter(r=>r.A&&r.A.ready).length;
-  const T=totals(), left=RES.cont-RES.used;
-  $('#summary').innerHTML=
-   `<div class="tile"><div class="k">Угрозы проекта</div><div class="v num">${th.length}</div><div class="s">высоких ${red} · в наблюдении ${w}</div></div>`+
-   `<button class="tile ${lateN?'alert':''}" data-jump="late"><div class="k">Просроченные меры</div><div class="v num">${lateN}</div><div class="s">показать в реестре →</div></button>`+
-   `<div class="tile ${rdy<th.length?'alert':''}"><div class="k">Планы А готовы</div><div class="v num">${rdy} из ${th.length}</div><div class="s">не готовы: ${th.filter(r=>r.A&&!r.A.ready).map(r=>r.id).join(', ')||'—'}</div></div>`+
-   `<div class="tile"><div class="k">EMV угроз → после мер</div><div class="v num">${money(T.emv)}</div><div class="s">цель после мер ${money(T.remv)}</div></div>`+
-   `<div class="tile ${T.res>left?'alert':''}"><div class="k">Резерв: нужно / есть</div><div class="v num">${money(T.res)}</div><div class="s">остаток ${money(left)} из ${money(RES.cont)}</div></div>`;
-}
-
 /* ═══════════ Реестр ═══════════ */
 let F='all',Q='',OPEN=new Set();
-const FL=[['all','Все активные'],['top','Топ-5'],['red','Высокие и критические'],['late','Просроченные меры'],['watch','Наблюдение'],['closed','Закрытые']];
+const FL=[['all','Все активные'],['top','Топ-5'],['red','Высокий уровень'],['late','Просроченные меры'],['watch','Наблюдение'],['closed','Закрытые']];
 function pass(r){
   if(F.startsWith('rbs:'))return active(r)&&r.rbs===F.slice(4);
   if(F==='closed')return r.st==='closed'||r.st==='real';
   if(!active(r))return false;
   if(F==='top')return RANK[r.id]<=5;
-  if(F==='red')return r.t==='T'&&sc(r)>=16;
+  if(F==='red')return sc(r)>=3;
   if(F==='late')return overdue(r).length>0;
   if(F==='watch')return isWatch(r);
   return true;
 }
 function reestr(){
-  let h=`<h2>Реестр рисков</h2><p class="lead">Угрозы проекта ранжированы по значимости P × I. Количественный анализ (EMV и планы А и Б) делается для значимости 8 и выше; риски со значимостью ниже 5 — в списке наблюдения. Метка «команда» — риск найден на мозговом штурме команды. Нажмите на строку, чтобы открыть карточку риска.</p>
+  let h=`<h2>Реестр рисков</h2><p class="lead">Вероятность и влияние оцениваются словами — низкая, средняя, высокая, а уровень риска определяется по их сочетанию в матрице. Количественный анализ (EMV и планы А и Б) — для среднего и высокого уровня; риски низкого уровня — в списке наблюдения. Метка «команда» — риск найден на мозговом штурме команды. Нажмите на строку, чтобы открыть карточку риска.</p>
   <div class="bar"><div class="seg" role="group" aria-label="Фильтр">${FL.map(([k,t])=>`<button data-f="${k}" aria-pressed="${F===k}">${t}</button>`).join('')}</div>${F.startsWith('rbs:')?`<button class="btn" data-f="all">RBS ${F.slice(4)} · ${esc(rbsName(F.slice(4)))} ✕</button>`:''}
   <input type="search" id="q" placeholder="Поиск: ID, владелец, ИСР, B1…" value="${esc(Q)}" aria-label="Поиск по реестру"></div>`;
   let list=R.filter(pass);
   if(Q){const q=Q.toLowerCase();list=list.filter(r=>[r.id,r.title,r.own,r.cat,r.rbs,rbsName(r.rbs),(r.links||[]).join(' '),(r.mit||[]).map(a=>a[1]).join(' ')].join(' ').toLowerCase().includes(q))}
   if(F==='closed')return h+closedTable(list)+legend();
   const grp=r=>isWatch(r)?3:sc(r)>=QUANT?1:2;
-  const GN=['','Угрозы проекта · значимость 8 и выше: количественный анализ и планы','Угрозы низкой значимости · 5–7: простой ответ, без EMV','Список наблюдения · ниже 5: ответ не планируется, пересмотр раз в месяц',];
+  const GN=['','Средний и высокий уровень · количественный анализ и планы','Низкий уровень','Низкий уровень · наблюдение, пересмотр раз в месяц'];
+const GN_OLD=['','Угрозы проекта · значимость 8 и выше: количественный анализ и планы','Угрозы низкой значимости · 5–7: простой ответ, без EMV','Список наблюдения · ниже 5: ответ не планируется, пересмотр раз в месяц',];
   list.sort((a,b)=>grp(a)-grp(b)||(RANK[a.id]||0)-(RANK[b.id]||0)||sc(b)-sc(a)||a.id.localeCompare(b.id));
   h+=`<div class="tw"><table class="reg"><thead>
    <tr class="g"><th class="g0 sticky"></th><th class="g0"></th><th colspan="3">Качественный анализ</th><th class="gq">Количеств.</th><th class="gr">Mitigation</th><th class="gq">Количеств.</th><th class="gr" colspan="5">Планирование реагирования</th></tr>
-   <tr class="h"><th class="sticky">Риск</th><th>Описание: событие → последствие</th><th class="c">Вероят&shy;ность</th><th class="c">Влия&shy;ние</th><th class="c">Значи&shy;мость</th><th class="r">EMV</th><th>Mitigation (до триггера)</th><th class="r">Residual EMV</th><th>Триггер</th><th>План А · contingency</th><th class="r">Contingency reserve</th><th>План Б · fallback</th><th>Владелец</th></tr></thead><tbody>`;
+   <tr class="h"><th class="sticky">Риск</th><th>Описание: событие → последствие</th><th class="c">Вероят&shy;ность</th><th class="c">Влия&shy;ние</th><th class="c">Уровень</th><th class="r">EMV</th><th>Mitigation (до триггера)</th><th class="r">Residual EMV</th><th>Триггер</th><th>План А · contingency</th><th class="r">Contingency reserve</th><th>План Б · fallback</th><th>Владелец</th></tr></thead><tbody>`;
   if(!list.length)h+=`<tr><td colspan="13" style="color:var(--ink-3)">Ничего не найдено. Сбросьте фильтр или поиск.</td></tr>`;
   let lastG=null;
   list.forEach(r=>{const g=grp(r);
@@ -367,7 +360,7 @@ function reestr(){
 }
 function sigCell(r){const s=sc(r),z=zone(s),tr=trendOf(r);
   const cls=r.t==='O'?'zp':ZC[z];
-  return `<td class="sig ${cls}">${s}${tr&&tr!=='flat'?`<small>${tr==='new'?'новый':tr==='up'?'▲':'▼'}</small>`:''}</td>`}
+  return `<td class="sig ${cls}">${ZN[z]}${tr&&tr!=='flat'?`<small>${tr==='new'?'новый':tr==='up'?'▲':'▼'}</small>`:''}</td>`}
 function moneyCell(o,target){if(!o)return`<td class="dash">—</td>`;
   return `<td class="money ${target?'target':''}">${o.c?money(o.c):'—'}${o.d?`<span class="d">${dfmt(o.d)} дн.</span>`:''}${target?'<span class="tg">цель</span>':''}</td>`}
 function row(r){
@@ -375,7 +368,7 @@ function row(r){
   let h=`<tr class="row ${o?'open':''} ${w?'watch':''} ${r.st==='esc'?'escrow':''}" data-id="${r.id}" tabindex="0" aria-expanded="${o}">
    <td class="sticky"><div class="rid"><span>${r.id}</span><span title="${esc(rbsName(r.rbs))}">RBS ${r.rbs}</span>${RANK[r.id]?`<span class="rk">#${RANK[r.id]}</span>`:''}${r.zero?'<span class="pill p-zero">вне аппетита</span>':''}${r.st==='esc'?'<span class="pill p-esc">эскалирован</span>':''}${w?'<span class="pill p-watch">наблюдение</span>':''}${r.src==='team'?'<span class="pill p-team">команда</span>':''}</div><div class="rt">${esc(r.title)}</div></td>
    <td class="desc">${esc(cap(r.e))} → ${esc(r.f)}</td>
-   <td class="pc ${tint(r.p)}">${r.p}</td><td class="ic ${tintI(r.i)}">${r.i}</td>${sigCell(r)}`;
+   <td class="pc ${tint(r.p)}">${PN[r.p]}</td><td class="ic ${tintI(r.i)}">${PN[r.i]}</td>${sigCell(r)}`;
   if(r.st==='esc'){
     h+=moneyCell(emv(r))+`<td class="esccell" colspan="6">Эскалация → ${esc(r.esc)}<span>${esc(r.escTxt)}</span>${escLine(r)}</td><td>${esc(r.own)}</td></tr>`;return h}
   h+=q?moneyCell(r.t==='O'?{c:-emv(r).c,d:-emv(r).d}:emv(r)):`<td class="dash">—</td>`;
@@ -419,29 +412,31 @@ function card(r){
     ${r.prox?`<dt>Близость</dt><dd>${esc(r.prox)}</dd>`:''}
     ${r.trig?`<dt>Триггер</dt><dd>${esc(r.trig)}</dd>`:''}
     ${r.own?`<dt>Владелец</dt><dd>${esc(r.own)}</dd>`:''}
-    <dt>Оценка</dt><dd>P ${r.p} (${PL[r.p]}) × I ${r.i} = <b>${sc(r)}</b> · ${ZN[zone(sc(r))]}${r.rp?` → цель P ${r.rp} × I ${r.ri} = <b>${rsc(r)}</b>`:''}</dd>
+    <dt>Оценка</dt><dd>Вероятность ${PN[r.p].toLowerCase()} (${PL[r.p]}), влияние ${PN[r.i].toLowerCase()} → уровень <b>${ZN[zone(sc(r))].toLowerCase()}</b>${r.rp?`; цель после мер: вероятность ${PN[r.rp].toLowerCase()}, влияние ${PN[r.ri].toLowerCase()} → <b>${ZN[zone(rsc(r))].toLowerCase()}</b>`:''}</dd>
     ${r.cost||r.days?`<dt>${O?'Выигрыш':'Влияние'}</dt><dd class="num">${r.cost?money(r.cost):''}${r.cost&&r.days?' · ':''}${r.days?r.days+' раб. дн.':''}${r.days===null?' · проект останавливается':''}</dd>`:''}
     ${r.zero?`<dt>Аппетит</dt><dd><span class="pill p-zero">нулевая толерантность</span> влияние 16 по биоэтике или репутации — в сводку спонсору при любой вероятности</dd>`:''}
    </dl>
-   <div class="k">История значимости</div><div class="hist">${SNAP.map((s,k)=>{const v=r.h[k];return `<span>${s.n.split(' · ')[1]}</span>`+(Array.isArray(v)?`<span class="sigm ${ZC[zone(v[0]*v[1])]}">${v[0]*v[1]}</span>`:`<span style="color:var(--ink-3)">${v===null?'—':v==='c'?'закрыт':v==='r'?'реализ.':'перекл.'}</span>`)}).join('<span style="color:var(--ink-3)">→</span>')}</div>
+   <div class="k">История значимости</div><div class="hist">${SNAP.map((s,k)=>{const v=r.h[k];return `<span>${s.n.split(' · ')[1]}</span>`+(Array.isArray(v)?`<span class="sigm ${ZC[zone(lv(v[0],v[1]))]}">${ZN[zone(lv(v[0],v[1]))]}</span>`:`<span style="color:var(--ink-3)">${v===null?'—':v==='c'?'закрыт':v==='r'?'реализ.':'перекл.'}</span>`)}).join('<span style="color:var(--ink-3)">→</span>')}</div>
    ${r.links?`<div class="k" style="margin-top:10px">Связи</div><div class="chipline">${r.links.map(l=>`<span class="lk">${esc(l)}</span>`).join('')}</div>`:''}
   </div></div>`;
   return h;
 }
 function closedTable(list){
-  return `<div class="tw"><table><thead><tr><th>ID</th><th>Риск</th><th class="c">Последняя оценка</th><th>Итог</th></tr></thead><tbody>${list.map(r=>{const v=[...r.h].reverse().find(Array.isArray);const s=v[0]*v[1];
-   return `<tr class="row" data-id="${r.id}"><td class="mono">${r.id}</td><td><b>${esc(r.title)}</b><div><span class="pill ${r.st==='real'?'p-real':'p-closed'}">${r.st==='real'?'реализовался':r.h[2]==='x'?'переклассифицирован':'закрыт'}</span></div></td><td class="c"><span class="sw ${ZC[zone(s)]}">${s}</span></td><td style="max-width:70ch">${esc(r.closed)}</td></tr>`}).join('')}</tbody></table></div>`;
+  return `<div class="tw"><table><thead><tr><th>ID</th><th>Риск</th><th class="c">Последняя оценка</th><th>Итог</th></tr></thead><tbody>${list.map(r=>{const v=[...r.h].reverse().find(Array.isArray);const s=lv(v[0],v[1]);
+   return `<tr class="row" data-id="${r.id}"><td class="mono">${r.id}</td><td><b>${esc(r.title)}</b><div><span class="pill ${r.st==='real'?'p-real':'p-closed'}">${r.st==='real'?'реализовался':r.h[2]==='x'?'переклассифицирован':'закрыт'}</span></div></td><td class="c"><span class="sw ${ZC[zone(s)]}">${ZN[zone(s)]}</span></td><td style="max-width:70ch">${esc(r.closed)}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function legend(){
   return `<div class="legend">
-  <div><div class="k">Значимость P × I</div>
-   <div class="li"><span class="sw zw" style="color:var(--z-watch-ink)">1–4</span>список наблюдения</div>
-   <div class="li"><span class="sw zl">5–7</span>низкая: простой ответ</div>
-   <div class="li"><span class="sw zo">8–15</span>средняя: EMV, mitigation, план А</div>
-   <div class="li"><span class="sw zr">16–31</span>высокая: ответ сейчас, сводка спонсору</div>
-   <div class="li"><span class="sw ze">32+</span>критическая: спонсору сразу</div>
-</div>
-  <div><div class="k">Под значимостью — тренд</div>
+  <div><div class="k">Уровень риска — по сочетанию</div>
+   <div class="small" style="font-size:11px;color:var(--ink-3)">строки — вероятность, столбцы — влияние</div>
+   <table class="lvt"><tr><th></th><th>низк.</th><th>сред.</th><th>выс.</th></tr>
+   <tr><th>выс.</th><td class="zo">С</td><td class="zr">В</td><td class="zr">В</td></tr>
+   <tr><th>сред.</th><td class="zl">Н</td><td class="zo">С</td><td class="zr">В</td></tr>
+   <tr><th>низк.</th><td class="zl">Н</td><td class="zl">Н</td><td class="zo">С</td></tr></table>
+   <div class="li"><span class="sw zr">В</span>высокий: ответ сейчас, сводка спонсору</div>
+   <div class="li"><span class="sw zo">С</span>средний: EMV, mitigation, план А</div>
+   <div class="li"><span class="sw zl">Н</span>низкий: принять, наблюдать</div></div>
+  <div><div class="k">Под уровнем — тренд</div>
    <div class="li"><b>▲</b> выросла с прошлого пересмотра (Д24)</div>
    <div class="li"><b>▼</b> снизилась</div>
    <div class="li"><b>новый</b> выявлен после Д24</div>
@@ -455,7 +450,7 @@ function legend(){
    <div class="li"><span class="target">10 тыс. ₽</span> серым — цель: меры ещё не выполнены</div>
    <div class="li"><span class="ready y">● план А готов</span> <span class="ready n">○ не готов</span></div></div>
   <div><div class="k">Деньги</div>
-   <div class="li">EMV = вероятность × влияние</div>
+   <div class="li">EMV = вероятность (середина диапазона: 10, 35 или 65 %) × ущерб в рублях</div>
    <div class="li">Contingency reserve = вероятность после mitigation × стоимость плана А</div>
    <div class="li">«Принято» — остаток последствий после плана А, не покрытый резервом</div></div>
   </div>`;
@@ -465,83 +460,76 @@ function legend(){
 function rbsView(){
   const act=R.filter(active),old=R.filter(r=>!active(r));
   const stat=pre=>{const L=act.filter(r=>r.t==='T'&&(r.rbs===pre||r.rbs.startsWith(pre+'.')));
-    return{n:L.length,sig:L.reduce((s,r)=>s+sc(r),0),red:L.filter(r=>sc(r)>=16).length,emv:L.filter(isQuant).reduce((s,r)=>s+emv(r).c,0),
+    return{n:L.length,sig:L.reduce((s,r)=>s+sc(r),0),red:L.filter(r=>sc(r)>=3).length,emv:L.filter(isQuant).reduce((s,r)=>s+emv(r).c,0),
       o:act.filter(r=>r.t==='O'&&r.rbs.startsWith(pre)).length}};
   const tot=RBS.reduce((s,c)=>s+stat(c.id).sig,0);
-  const chip=r=>`<button class="rbr ${active(r)?'':'old'}" data-go="${r.id}" title="${esc(r.title)}"><span class="sw ${r.t==='O'?'zp':ZC[zone(sc(r))]}" ${r.t==='O'?'style="color:var(--paper)"':zone(sc(r))==='w'?'style="color:var(--z-watch-ink)"':''}>${active(r)?sc(r):'—'}</span><span class="mono">${r.id}</span><span class="rbt">${esc(r.title)}${!active(r)?` <i>${r.st==='real'?'реализовался':'закрыт'}</i>`:''}${r.st==='esc'?' <i>эскалирован</i>':''}</span></button>`;
-  let bars=RBS.map(c=>{const s=stat(c.id);return `<div class="rbar"><span class="rbn"><b>${c.id}</b> ${esc(c.n)}</span><span class="rbtrack"><span style="width:${tot?s.sig/tot*100:0}%"></span></span><span class="num rbv">${s.n} угроз · значимость ${s.sig} · высоких ${s.red} · EMV ${money(s.emv)}</span></div>`}).join('');
+  const chip=r=>`<button class="rbr ${active(r)?'':'old'}" data-go="${r.id}" title="${esc(r.title)}"><span class="sw ${r.t==='O'?'zp':ZC[zone(sc(r))]}" ${r.t==='O'?'style="color:var(--paper)"':zone(sc(r))==='w'?'style="color:var(--z-watch-ink)"':''}>${active(r)?['','Н','С','В'][sc(r)]:'—'}</span><span class="mono">${r.id}</span><span class="rbt">${esc(r.title)}${!active(r)?` <i>${r.st==='real'?'реализовался':'закрыт'}</i>`:''}${r.st==='esc'?' <i>эскалирован</i>':''}</span></button>`;
+  let bars=RBS.map(c=>{const s=stat(c.id);return `<div class="rbar"><span class="rbn"><b>${c.id}</b> ${esc(c.n)}</span><span class="rbtrack"><span style="width:${tot?s.sig/tot*100:0}%"></span></span><span class="num rbv">${s.n} угроз · высоких ${s.red} · EMV ${money(s.emv)}</span></div>`}).join('');
   let cols=RBS.map(c=>{const s=stat(c.id);
-    return `<section class="rbcol"><header><div class="mono">${c.id}</div><h3>${esc(c.n)}</h3><p>${esc(c.d)}</p><div class="rbst">${s.n} угроз${s.o?` · ${s.o} возм.`:''} · Σ ${s.sig}</div></header>
+    return `<section class="rbcol"><header><div class="mono">${c.id}</div><h3>${esc(c.n)}</h3><p>${esc(c.d)}</p><div class="rbst">${s.n} угроз</div></header>
     ${c.ch.map(k=>{const L=act.filter(r=>r.rbs===k.id).sort((a,b)=>(a.t===b.t?0:a.t==='T'?-1:1)||sc(b)-sc(a));const O=old.filter(r=>r.rbs===k.id);const sk=stat(k.id);
       return `<div class="rbk"><button class="rbh" data-rbs="${k.id}" title="Показать в реестре"><span class="mono">${k.id}</span> ${esc(k.n)}<span class="rbc">${L.length}${sk.red?` · <b>${sk.red} выс.</b>`:''} →</span></button><div class="rbd">${esc(k.d)}</div>
       ${L.length?L.map(chip).join(''):`<div class="rbempty">Риски не выявлены. Пустая категория — повод спросить на следующем мозговом штурме: здесь правда ничего нет?</div>`}
       ${O.length?O.map(chip).join(''):''}</div>`}).join('')}</section>`}).join('');
-  return `<h2>Иерархическая структура рисков (RBS)</h2><p class="lead">RBS группирует риски по источникам. Она нужна, чтобы при идентификации пройти по всем категориям и ничего не пропустить, и чтобы увидеть, где сосредоточен риск проекта. Число в квадрате — значимость P × I. Нажмите на категорию, чтобы отфильтровать реестр, или на риск, чтобы открыть его карточку.</p>
+  return `<h2>Иерархическая структура рисков (RBS)</h2><p class="lead">RBS группирует риски по источникам. Она нужна, чтобы при идентификации пройти по всем категориям и ничего не пропустить, и чтобы увидеть, где сосредоточен риск проекта. Буква в квадрате — уровень риска: Н, С или В. Нажмите на категорию, чтобы отфильтровать реестр, или на риск, чтобы открыть его карточку.</p>
   <div class="rbars">${bars}</div>
   <div class="rbgrid">${cols}</div>
   <p class="note" style="margin-top:12px">Серым — закрытые риски: они остаются в RBS как история категории. Пустые категории — не доказательство, что там нет рисков: обычно это значит, что туда ещё не смотрели.</p>`;
 }
 
-/* ═══════════ Матрица и динамика ═══════════ */
-let SI=2,SEL=null;
-function snapList(k){return R.filter(r=>r.t==='T'&&Array.isArray(r.h[k])).map(r=>({r,p:r.h[k][0],i:r.h[k][1]}))}
+/* ═══════════ Матрица и динамика (учебный пример) ═══════════ */
+let SI=DYN.length-1;
 function dynamics(){
-  const cur=snapList(SI),prev=SI>0?snapList(SI-1):null;
-  const cnt=(L,p,i)=>L.filter(x=>x.p===p&&x.i===i).length;
-  let g=`<div class="grid5">`;
-  for(let p=5;p>=1;p--){g+=`<div class="ylab">${p}</div>`;
-    IV.forEach(i=>{const n=cnt(cur,p,i),pv=prev?cnt(prev,p,i):null,z=zone(p*i);
+  const cur=DYN[SI],prev=SI>0?DYN[SI-1]:null;
+  const W=['','Низкая','Средняя','Высокая'];
+  const cnt=(D,p,i)=>D.M[p][i-1];
+  const byLvl=D=>{const o={1:0,2:0,3:0};[1,2,3].forEach(p=>[1,2,3].forEach(i=>o[lv(p,i)]+=cnt(D,p,i)));return o};
+  let g=`<div class="grid3">`;
+  for(let p=3;p>=1;p--){g+=`<div class="ylab">${W[p]}</div>`;
+    [1,2,3].forEach(i=>{const n=cnt(cur,p,i),pv=prev?cnt(prev,p,i):null,z=zone(lv(p,i));
       const ar=pv===null?'':n>pv?'▲':n<pv?'▼':'';
-      g+=`<button class="cell ${ZC[z]} ${n?'':'empty'} ${SEL&&SEL[0]===p&&SEL[1]===i?'sel':''}" data-cell="${p},${i}" title="P ${p} × I ${i} = ${p*i}"><span class="n">${n||''}</span>${pv!==null&&(n||pv)?`<span class="pv">${ar} было ${pv}</span>`:''}</button>`});
-  }
-  g+=`<div></div>`+IV.map(i=>`<div class="xlab">${i}</div>`).join('')+`</div>`;
-  // изменения
-  let ch='';
-  if(prev){const k=SI;let nw=0,cl=0,re=0,rc=0,up=0,dn=0,fl=0;
-    R.filter(r=>r.t==='T').forEach(r=>{const a=r.h[k-1],b=r.h[k];
-      if(!Array.isArray(a)&&Array.isArray(b))nw++;
-      else if(Array.isArray(a)&&b==='c')cl++;else if(Array.isArray(a)&&b==='r')re++;else if(Array.isArray(a)&&b==='x')rc++;
-      else if(Array.isArray(a)&&Array.isArray(b)){const x=a[0]*a[1],y=b[0]*b[1];y>x?up++:y<x?dn++:fl++}});
-    const sum=L=>L.reduce((s,x)=>s+x.p*x.i,0);
-    ch=`<div class="chg"><span>${SNAP[SI-1].n.split(' · ')[1]} → ${SNAP[SI].n.split(' · ')[1]}:</span><span>новых <b>${nw}</b></span><span>закрыто <b>${cl}</b></span><span>реализовалось <b>${re}</b></span><span>переклассифицировано <b>${rc}</b></span><span>выросло <b>${up}</b></span><span>снизилось <b>${dn}</b></span><span>без изменений <b>${fl}</b></span><span>суммарная значимость <b>${sum(prev)} → ${sum(cur)}</b></span></div>`;
-  }else ch=`<div class="chg"><span>Старт: <b>${cur.length}</b> угроз в реестре, суммарная значимость <b>${cur.reduce((s,x)=>s+x.p*x.i,0)}</b>. Выберите следующую точку, чтобы увидеть изменения.</span></div>`;
-  let sel='';
-  if(SEL){const L=cur.filter(x=>x.p===SEL[0]&&x.i===SEL[1]);sel=`<div class="cellist"><b>P ${SEL[0]} × I ${SEL[1]} = ${SEL[0]*SEL[1]}</b>${L.length?L.map(x=>`<div><span class="mono">${x.r.id}</span> ${esc(x.r.title)}</div>`).join(''):'<div>Пусто</div>'}</div>`}
-  // структура по зонам
-  const zs=['w','l','o','r','e'];
-  const W=520,H=210,pad={l:36,r:10,t:10,b:28},bw=70;
-  const data=SNAP.map((s,k)=>{const L=snapList(k);return zs.map(z=>L.filter(x=>zone(x.p*x.i)===z).length)});
-  const mx=Math.max(...data.map(a=>a.reduce((s,x)=>s+x,0)));
+      g+=`<div class="cell ${ZC[z]} ${n?'':'empty'}" title="Вероятность ${W[p].toLowerCase()}, влияние ${W[i].toLowerCase()} → ${ZN[z].toLowerCase()} уровень"><span class="n">${n||''}</span>${pv!==null&&(n||pv)?`<span class="pv">${ar} было ${pv}</span>`:''}</div>`});}
+  g+=`<div></div>`+[1,2,3].map(i=>`<div class="xlab">${W[i]}</div>`).join('')+`</div>`;
+  const L=byLvl(cur),tot=L[1]+L[2]+L[3];
+  let ch;
+  if(prev){const P=byLvl(prev);
+    ch=`<div class="chg"><span>${prev.n} → ${cur.n}:</span><span>высокий уровень <b>${P[3]} → ${L[3]}</b></span><span>средний <b>${P[2]} → ${L[2]}</b></span><span>низкий <b>${P[1]} → ${L[1]}</b></span><span>активных <b>${P[1]+P[2]+P[3]} → ${tot}</b></span><span>закрыто с начала проекта <b>${prev.closed} → ${cur.closed}</b></span></div>`;
+  }else ch=`<div class="chg"><span>${cur.n}: <b>${tot}</b> активных рисков, из них высокого уровня <b>${L[3]}</b>. Выберите следующий пересмотр, чтобы увидеть изменения.</span></div>`;
+  // столбики по уровням
+  const Wd=520,H=220,pad={l:30,r:10,t:10,b:28},bw=62;
+  const data=DYN.map(D=>{const o=byLvl(D);return [o[1],o[2],o[3]]});
+  const mx=Math.max(...data.map(a=>a[0]+a[1]+a[2]));
   const yv=v=>pad.t+(H-pad.t-pad.b)*(1-v/mx);
-  let svg=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Число угроз по зонам значимости на пересмотрах">`;
-  [0,10,20,30,40].filter(v=>v<=mx).forEach(v=>svg+=`<line class="gr" x1="${pad.l}" x2="${W-pad.r}" y1="${yv(v)}" y2="${yv(v)}"/><text x="${pad.l-6}" y="${yv(v)+4}" text-anchor="end">${v}</text>`);
-  data.forEach((a,k)=>{const x=pad.l+40+k*((W-pad.l-pad.r-80-bw)/2);let acc=0;
-    a.forEach((n,z)=>{if(!n)return;const y1=yv(acc+n),y0=yv(acc);svg+=`<rect x="${x}" y="${y1}" width="${bw}" height="${y0-y1}" fill="var(--${['z-watch','z-low','z-org','z-red','z-esc'][z]})"${k===SI?'':' opacity=".55"'}><title>${ZN[zs[z]]}: ${n}</title></rect>`;if(y0-y1>13)svg+=`<text x="${x+bw/2}" y="${(y0+y1)/2+4}" text-anchor="middle" style="fill:${z===0?'var(--z-watch-ink)':'var(--z-on)'};font-weight:600">${n}</text>`;acc+=n});
-    svg+=`<text x="${x+bw/2}" y="${H-10}" text-anchor="middle">${SNAP[k].n.split(' · ')[1]} · ${a.reduce((s,v)=>s+v,0)}</text>`});
+  const col=['var(--z-low)','var(--z-org)','var(--z-red)'];
+  let svg=`<svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Число рисков по уровням на пересмотрах">`;
+  [0,10,20,30].filter(v=>v<=mx).forEach(v=>svg+=`<line class="gr" x1="${pad.l}" x2="${Wd-pad.r}" y1="${yv(v)}" y2="${yv(v)}"/><text x="${pad.l-6}" y="${yv(v)+4}" text-anchor="end">${v}</text>`);
+  const step=(Wd-pad.l-pad.r-40-bw)/(DYN.length-1);
+  data.forEach((a,k)=>{const x=pad.l+20+k*step;let acc=0;
+    a.forEach((n,z)=>{if(!n)return;const y1=yv(acc+n),y0=yv(acc);svg+=`<rect x="${x}" y="${y1}" width="${bw}" height="${y0-y1}" fill="${col[z]}"${k===SI?'':' opacity=".55"'}><title>${['Низкий','Средний','Высокий'][z]}: ${n}</title></rect>`;if(y0-y1>13)svg+=`<text x="${x+bw/2}" y="${(y0+y1)/2+4}" text-anchor="middle" style="fill:var(--z-on);font-weight:600">${n}</text>`;acc+=n});
+    svg+=`<text x="${x+bw/2}" y="${H-10}" text-anchor="middle">${DYN[k].n.replace('Статус · ','')}</text>`});
   svg+=`</svg>`;
-  return `<h2>Матрица и динамика</h2><p class="lead">Угрозы в клетках матрицы P × I на выбранном пересмотре: крупная цифра — сколько рисков сейчас, мелкая — сколько было на предыдущем пересмотре. Нажмите на клетку, чтобы увидеть риски в ней.</p>
-  <div class="bar"><div class="seg" role="group" aria-label="Точка пересмотра">${SNAP.map((s,k)=>`<button data-snap="${k}" aria-pressed="${SI===k}">${s.n}</button>`).join('')}</div></div>
+  return `<h2>Матрица и динамика</h2>
+  <div class="edu"><b>Учебный пример.</b> Рисков в реестре сейчас десять, а здесь — как матрица могла бы выглядеть на следующих пересмотрах через несколько месяцев, если меры работают. Цифры условные.</div>
+  <p class="lead">Вероятность и влияние оцениваются словами: низкая, средняя, высокая. Уровень риска определяется не умножением, а по клетке: где пересеклись вероятность и влияние, такой и цвет. Крупная цифра — сколько рисков в клетке, мелкая — сколько было на предыдущем пересмотре.</p>
+  <div class="bar"><div class="seg" role="group" aria-label="Пересмотр">${DYN.map((s,k)=>`<button data-snap="${k}" aria-pressed="${SI===k}">${s.n}</button>`).join('')}</div></div>
   ${ch}
-  <div class="mxl"><div>${g}<div class="axis"><span>↑ Вероятность</span><span>Влияние: 1 · 2 · 4 · 8 · 16 →</span></div>${sel}</div>
-  <div><h3 style="margin-top:0">Угрозы по зонам значимости</h3>${svg}
-  <p class="note">Число рисков растёт вместе с проектом: на старте видно не всё. Тревожный сигнал — не рост общего числа, а рост красной зоны и реализовавшиеся риски. Будущие месяцы появятся после следующих пересмотров.</p></div></div>`;
+  <div class="mxl"><div>${g}<div class="axis"><span>↑ Вероятность</span><span>Влияние →</span></div></div>
+  <div><h3 style="margin-top:0">Риски по уровням</h3>${svg}
+  <p class="note">Хороший знак — не то, что рисков стало меньше вообще, а то, что они уходят из красной зоны: меры снизили вероятность или влияние, а часть рисков закрылась, когда прошли их сроки (закладка, приёмка инкубатора, монтаж).</p></div></div>`;
 }
 
-/* ═══════════ Количественный анализ ═══════════ */
 const VIEWS={reestr,rbs:rbsView,dynamics};
 function render(){
   let v=(location.hash||'').slice(1);if(!VIEWS[v])v='reestr';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
-  $('#panel').innerHTML=VIEWS[v]();summary();
+  $('#panel').innerHTML=VIEWS[v]();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v;render()}});
 window.addEventListener('hashchange',render);
-$('#summary').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b)return;F='late';Q='';location.hash='reestr';render()});
 $('#panel').addEventListener('click',e=>{
   const pop=e.target.closest('.escpop');document.querySelectorAll('details.escpop[open]').forEach(d=>{if(d!==pop)d.open=false});if(pop)return;
   const f=e.target.closest('[data-f]');if(f){F=f.dataset.f;render();return}
-  const s=e.target.closest('[data-snap]');if(s){SI=+s.dataset.snap;SEL=null;render();return}
-  const c=e.target.closest('[data-cell]');if(c){const [p,i]=c.dataset.cell.split(',').map(Number);SEL=SEL&&SEL[0]===p&&SEL[1]===i?null:[p,i];render();return}
+  const s=e.target.closest('[data-snap]');if(s){SI=+s.dataset.snap;render();return}
   const go=e.target.closest('[data-go]');if(go){const id=go.dataset.go,r=R.find(x=>x.id===id);OPEN=new Set([id]);F=active(r)?'all':'closed';Q='';location.hash='reestr';render();const row=document.querySelector(`tr.row[data-id="${id}"]`);row&&row.scrollIntoView({block:'center'});return}
   const rb=e.target.closest('[data-rbs]');if(rb){F='rbs:'+rb.dataset.rbs;Q='';location.hash='reestr';render();return}
   const r=e.target.closest('tr.row');if(r){const id=r.dataset.id;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render()}
