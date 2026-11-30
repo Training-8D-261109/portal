@@ -17,7 +17,7 @@ const NAV=[
   {k:'sh',color:'голубой',href:'stakeholders.html',t:'Стейкхолдеры',hint:'Реестр стейкхолдеров, матрица влияния и интереса'},
   {k:'comms',color:'жёлтый',href:'comms.html',t:'Коммуникации',hint:'План коммуникаций и RACI'},
   {k:'risks',color:'чёрный',href:'risks.html',t:'Риски',hint:'Реестр рисков, журнал проблем, резервы'},
-  {k:'pmo',color:'белый',t:'Сводка PMO',lock:1,hint:'Светофоры и сводка для проектного офиса'}
+  {k:'pmo',color:'белый',href:'pmo.html',t:'Сводка PMO',hint:'Светофоры и сводка для проектного офиса'}
 ];
 NAV.forEach(n=>{if(n.lock)n.href='soon.html#'+n.k;n.href=U(n.href)});
 window.KM_NAV=NAV;
