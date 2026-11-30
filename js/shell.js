@@ -14,7 +14,7 @@ const NAV=[
   {k:'bc',href:'business-case.html',t:'Бизнес-кейс',hint:'Business Case и Benefits Management Plan'},
   {k:'sh',color:'голубой',href:'stakeholders.html',t:'Стейкхолдеры',hint:'Реестр стейкхолдеров, матрица влияния и интереса'},
   {k:'comms',color:'жёлтый',href:'comms.html',t:'Коммуникации',hint:'План коммуникаций и RACI'},
-  {k:'risks',color:'чёрный',t:'Риски',lock:1,hint:'Реестр рисков, журнал проблем, резервы'},
+  {k:'risks',color:'чёрный',href:'risks.html',t:'Риски',hint:'Реестр рисков, журнал проблем, резервы'},
   {k:'pmo',color:'белый',t:'Сводка PMO',lock:1,hint:'Светофоры и сводка для проектного офиса'}
 ];
 NAV.forEach(n=>{if(n.lock)n.href='soon.html#'+n.k;n.href=U(n.href)});
