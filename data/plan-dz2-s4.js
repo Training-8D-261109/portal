@@ -1,3 +1,5 @@
+/* © 2026 Иван Селиховкин · https://iselihovkin.com/ · km-license
+   Материалы — CC BY-NC 4.0: можно использовать и адаптировать с указанием автора, кроме коммерческого обучения. */
 /* Шаг 4. Новый базовый план утверждён спонсором на Д45 */
 window.KM_GANTT_STUDENT=true;
 window.KM_BASE_FROM_FORECAST=true;
