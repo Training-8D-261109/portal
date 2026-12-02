@@ -348,17 +348,17 @@ function reestr(){
 const GN_OLD=['','Угрозы проекта · значимость 8 и выше: количественный анализ и планы','Угрозы низкой значимости · 5–7: простой ответ, без EMV','Список наблюдения · ниже 5: ответ не планируется, пересмотр раз в месяц',];
   list.sort((a,b)=>grp(a)-grp(b)||(RANK[a.id]||0)-(RANK[b.id]||0)||sc(b)-sc(a)||a.id.localeCompare(b.id));
   h+=`<div class="tw"><table class="reg"><thead>
-   <tr class="g"><th class="g0 sticky"></th><th class="g0"></th><th colspan="3">Качественный анализ</th><th class="gq">Количеств.</th><th class="gr">План А</th><th class="gq">Количеств.</th><th class="gr" colspan="3">План Б</th><th class="g0"></th></tr>
-   <tr class="h"><th class="sticky">Риск</th><th>Описание: событие → последствие</th><th class="c">Вероят&shy;ность</th><th class="c">Влия&shy;ние</th><th class="c">Уровень</th><th class="r">EMV</th><th>Меры заранее (mitigation)</th><th class="r">Residual EMV</th><th>Триггер</th><th>Что делаем по триггеру</th><th class="r">Резерв на план Б</th><th>Владелец</th></tr></thead><tbody>`;
-  if(!list.length)h+=`<tr><td colspan="12" style="color:var(--ink-3)">Ничего не найдено. Сбросьте фильтр или поиск.</td></tr>`;
+   <tr class="g"><th class="g0 sticky"></th><th class="g0"></th><th colspan="3">Качественный анализ</th><th class="gr">План А</th><th class="gq">Количеств.</th><th class="gr" colspan="2">План Б</th><th class="g0"></th></tr>
+   <tr class="h"><th class="sticky">Риск</th><th>Описание: событие → последствие</th><th class="c">Вероят&shy;ность</th><th class="c">Влия&shy;ние</th><th class="c">Уровень</th><th>Меры заранее (mitigation)</th><th class="r">EMV</th><th>Триггер</th><th>Что делаем по триггеру</th><th>Владелец</th></tr></thead><tbody>`;
+  if(!list.length)h+=`<tr><td colspan="10" style="color:var(--ink-3)">Ничего не найдено. Сбросьте фильтр или поиск.</td></tr>`;
   let lastG=null;
   list.forEach(r=>{const g=grp(r);
-    if(g!==lastG){lastG=g;h+=`<tr class="grp"><td class="sticky" colspan="1">${GN[g]}</td><td colspan="11"></td></tr>`}
+    if(g!==lastG){lastG=g;h+=`<tr class="grp"><td class="sticky" colspan="1">${GN[g]}</td><td colspan="9"></td></tr>`}
     h+=row(r);
-    if(OPEN.has(r.id))h+=`<tr class="det"><td colspan="12">${card(r)}</td></tr>`;
+    if(OPEN.has(r.id))h+=`<tr class="det"><td colspan="10">${card(r)}</td></tr>`;
   });
   if(F==='all'&&!Q){const T=totals(),left=RES.cont-RES.used;
-    h+=`<tr class="tot"><td class="sticky">Итого по угрозам с количественным анализом (${T.q.length})</td><td colspan="4" style="font-weight:400;color:var(--ink-2)">Рубли складываются, дни — нет: задержки на разных ветках Ганта не суммируются.</td><td class="money">${money(T.emv)}</td><td></td><td class="money">${money(T.remv)}<span class="d">цель</span></td><td></td><td></td><td class="money">${money(T.res)}<span class="d">остаток ${money(left)}</span><span class="acc2">принято: ${money(T.acc)} · ${dfmt(T.accd)} дн.</span></td><td></td></tr>`;}
+    h+=`<tr class="tot"><td class="sticky">Итого по угрозам с количественным анализом (${T.q.length})</td><td colspan="4" style="font-weight:400;color:var(--ink-2)">Рубли складываются, дни — нет: задержки на разных ветках Ганта не суммируются.</td><td></td><td class="money">${money(T.emv)}</td><td></td><td></td><td></td></tr>`;}
   h+=`</tbody></table></div>`+legend();
   return h;
 }
@@ -375,16 +375,15 @@ function row(r){
    <td class="pc ${tint(r.p)}">${PN[r.p]}</td><td class="ic ${tintI(r.i)}">${PN[r.i]}</td>${sigCell(r)}`;
   if(r.st==='esc'){
     h+=moneyCell(emv(r))+`<td class="esccell" colspan="6">Эскалация → ${esc(r.esc)}<span>${esc(r.escTxt)}</span>${escLine(r)}</td><td>${esc(r.own)}</td></tr>`;return h}
-  h+=q?moneyCell(r.t==='O'?{c:-emv(r).c,d:-emv(r).d}:emv(r)):`<td class="dash">—</td>`;
   // mitigation
   if(r.mit&&r.mit.length){const n=r.mit.length,d=r.mit.filter(a=>a[3]==='done').length,l=overdue(r).length;
     h+=`<td class="planc">${tacTag(r.tac)}${esc(r.mitSum)}<div class="prog"><span class="pbar">${r.mit.map(a=>`<i class="${astat(a)}"></i>`).join('')}</span>${d} из ${n} выполнено${l?` · <span class="late">просрочено ${l}</span>`:''}</div></td>`;
   }else h+=`<td class="dash">${w?'принять пассивно':'—'}</td>`;
-  if(q){const re=remv(r);h+=moneyCell(r.t==='O'?{c:-re.c,d:-re.d}:re,!mitDone(r));
+  h+=q?moneyCell(r.t==='O'?{c:-emv(r).c,d:-emv(r).d}:emv(r)):`<td class="dash">—</td>`;
+  if(q){
     h+=`<td class="trg">${esc(r.trig)}</td>`;
     h+=`<td class="planc">${tacTag(r.A.tac)}${esc(r.A.txt)}<span class="ready ${r.A.ready?'y':'n'}">${r.A.ready?'● план Б готов':'○ не готов: '+esc(r.A.prep||'')}</span></td>`;
-    if(r.t==='T'){const a=accepted(r);h+=`<td class="money">${money(reserve(r))}${(a.c||a.d)?`<span class="acc2">принято: ${a.c?money(a.c):''}${a.c&&a.d?' · ':''}${a.d?dfmt(a.d)+' дн.':''}</span>`:''}</td>`}else h+=`<td class="dash">—</td>`;
-  }else h+=`<td class="dash">—</td><td class="trg">${esc(r.trig||'—')}</td><td class="dash">—</td><td class="dash">—</td>`;
+  }else h+=`<td class="trg">${esc(r.trig||'—')}</td><td class="dash">—</td>`;
   h+=`<td>${esc(r.own)}</td></tr>`;return h;
 }
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
@@ -449,12 +448,10 @@ function legend(){
   <div><div class="k">Выполнение мер</div>
    <div class="li"><span class="pbar"><i class="done"></i></span>выполнено <span class="pbar"><i class="go"></i></span>в работе</div>
    <div class="li"><span class="pbar"><i></i></span>запланировано <span class="pbar"><i class="late"></i></span>просрочено</div>
-   <div class="li"><span class="target">10 тыс. ₽</span> серым — цель: меры ещё не выполнены</div>
    <div class="li"><span class="ready y">● план Б готов</span> <span class="ready n">○ не готов</span></div></div>
   <div><div class="k">Деньги</div>
    <div class="li">EMV = вероятность (середина диапазона: 10, 35 или 65 %) × ущерб в рублях</div>
-   <div class="li">Резерв на план Б = вероятность после плана А × стоимость плана Б</div>
-   <div class="li">«Принято» — остаток последствий после плана Б, не покрытый резервом</div></div>
+</div>
   </div>`;
 }
 
